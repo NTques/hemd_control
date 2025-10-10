@@ -1,0 +1,9 @@
+<library path="hemd_control">
+    <class name="hemd/HemdSystemHardware"
+           type="hemd::HemdSystemHardware"
+           base_class_type="hardware_interface::SystemInterface">
+        <description>
+            Hiwonder's tank robot control package using ros2_control.
+        </description>
+    </class>
+</library>
