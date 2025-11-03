@@ -15,7 +15,8 @@ foreach(Dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
   find_package(${Dependency} REQUIRED)
 endforeach()
 
-add_library(${PROJECT_NAME} SHARED src/control/motor_driver.cpp
+add_library(${PROJECT_NAME} SHARED
+        src/control/motor_driver.cpp
         src/hemd_system_hardware.cpp
         src/encoder_tracker.cpp
         src/control/motor_driver.cpp

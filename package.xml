@@ -4,10 +4,15 @@
   <name>hemd_control</name>
   <version>0.0.1</version>
   <description>TODO: Package description</description>
-  <maintainer email="ukima1205@gmail.com">antique</maintainer>
+  <maintainer email="antique1205@gmail.com">antique</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_lifecycle</depend>
+  <depend>pluginlib</depend>
+  <depend>controller_manager</depend>
+  <depend>hardware_interface</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
