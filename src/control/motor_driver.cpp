@@ -2,8 +2,8 @@
 // Created by antique on 10/6/25.
 //
 
-#include "hemd/motor_driver.h"
-#include "hemd/exceptions.h"
+#include "hemd/control/motor_driver.h"
+#include "hemd/control/exceptions.h"
 
 #include <array>
 #include <vector>
@@ -53,7 +53,8 @@ namespace hemd
             const uint8_t polarity = 0;
             write_data(MOTOR_ENCODER_POLARITY_ADDR, &polarity, MOTOR_ENCODER_POLARITY_BUFFER_LENGTH);
             usleep(10000);
-        } catch (const exception::I2CWriteError)
+        }
+        catch (const exception::I2CWriteError& /*e*/)
         {
             throw exception::I2CWriteError("Failed to initialize motor driver.");
         }
@@ -96,9 +97,9 @@ namespace hemd
         write_data(MOTOR_FIXED_PWM_ADDR, buf, MOTOR_FIXED_CONTROL_BUFFER_LENGTH);
     }
 
-    void MotorDriver::write_motor_pwm(int data[4])
+    void MotorDriver::write_motor_pwm(uint8_t data[4])
     {
-        write_motor_pwm(data[0], data[1], data[2], data[3]);
+        write_data(MOTOR_FIXED_PWM_ADDR, data, MOTOR_FIXED_CONTROL_BUFFER_LENGTH);
     }
 
     void MotorDriver::write_motor_speed(uint8_t m1, uint8_t m2, uint8_t m3, uint8_t m4)
@@ -107,9 +108,9 @@ namespace hemd
         write_data(MOTOR_FIXED_SPEED_ADDR, buf, MOTOR_FIXED_CONTROL_BUFFER_LENGTH);
     }
 
-    void MotorDriver::write_motor_speed(int data[4])
+    void MotorDriver::write_motor_speed(uint8_t data[4])
     {
-        write_motor_speed(data[0], data[1], data[2], data[3]);
+        write_data(MOTOR_FIXED_SPEED_ADDR, data, MOTOR_FIXED_CONTROL_BUFFER_LENGTH);
     }
 
     void MotorDriver::read_data(uint8_t reg, uint8_t* data, size_t len)

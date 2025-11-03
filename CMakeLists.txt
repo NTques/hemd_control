@@ -15,11 +15,12 @@ foreach(Dependency IN ITEMS ${THIS_PACKAGE_INCLUDE_DEPENDS})
   find_package(${Dependency} REQUIRED)
 endforeach()
 
-add_library(${PROJECT_NAME} SHARED src/motor_driver.cpp
+add_library(${PROJECT_NAME} SHARED src/control/motor_driver.cpp
         src/hemd_system_hardware.cpp
-        include/hemd/hemd_system_hardware.h
         src/encoder_tracker.cpp
-        include/hemd/encoder_tracker.h
+        src/control/motor_driver.cpp
+        src/control/pid.cpp
+        src/control/pid_controller.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PUBLIC
@@ -37,12 +38,5 @@ pluginlib_export_plugin_description_file(hardware_interface hemd_control.xml)
 
 install(TARGETS ${PROJECT_NAME}
   DESTINATION lib/${PROJECT_NAME})
-
-#[[if(BUILD_TESTING)
-  find_package(ament_lint_auto REQUIRED)
-  set(ament_cmake_copyright_FOUND TRUE)
-  set(ament_cmake_cpplint_FOUND TRUE)
-  ament_lint_auto_find_test_dependencies()
-endif()]]
 
 ament_package()

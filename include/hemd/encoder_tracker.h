@@ -6,7 +6,6 @@
 #define HEMD_HW_ENCODER_TRACKER_H
 
 #include <rclcpp/duration.hpp>
-#include <cstdint>
 
 namespace hemd
 {

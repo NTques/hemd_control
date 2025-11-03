@@ -3,18 +3,15 @@
 //
 
 #include "hemd/hemd_system_hardware.h"
-#include "hemd/exceptions.h"
+#include "hemd/control/exceptions.h"
 
-#define PWM_MAX_VALUE 100
-#define PWM_MIN_VALUE (-100)
-#define KP 60.0
 
 namespace hemd
 {
-    hardware_interface::CallbackReturn HemdSystemHardware::on_init(
-        const hardware_interface::HardwareInfo& hardware_info)
+    rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn HemdSystemHardware::on_init(
+        const hardware_interface::HardwareComponentInterfaceParams& params)
     {
-        if (hardware_interface::SystemInterface::on_init(hardware_info) != hardware_interface::CallbackReturn::SUCCESS)
+        if (hardware_interface::SystemInterface::on_init(params) != hardware_interface::CallbackReturn::SUCCESS)
         {
             return hardware_interface::CallbackReturn::ERROR;
         }
@@ -71,6 +68,7 @@ namespace hemd
         int motor_type = std::stoi(info_.hardware_parameters["motor_type"]);
         _pulse_per_rotation = std::stoi(info_.hardware_parameters["pulse_per_rotation"]);
         _use_encoder_reset = stob(info_.hardware_parameters["use_encoder_reset"]);
+        _min_speed_value = std::stoi(info_.hardware_parameters["min_speed_value"]);
         _reverted = stob(info_.hardware_parameters["reverted"]);
 
         for (int i = 0; i < 4; i++)
@@ -87,13 +85,26 @@ namespace hemd
                     "i2c_addr: %u\n"
                     "motor_type: %d\n"
                     "pulse_per_rotation: %d\n"
-                    "use_encoder_reset: %s"
+                    "use_encoder_reset: %s\n"
+                    "min_speed_value: %d\n"
                     "reverted: %s",
                     i2c_dev.c_str(), i2c_addr, motor_type, _pulse_per_rotation,
-                    _use_encoder_reset ? "true" : "false", _reverted ? "true" : "false");
+                    _use_encoder_reset ? "true" : "false", _min_speed_value, _reverted ? "true" : "false");
 
         // initialize motor driver
         _driver = std::make_shared<hemd::MotorDriver>(i2c_dev, i2c_addr, motor_type);
+        /*_pid_controller = std::make_shared<PIDController>(0.5, 0.01, 0.05, -100, 100);
+        _pid_controller->set_control_callback([this](std::array<int, 4> cmd_vel)
+        {
+            if (_reverted)
+            {
+                _driver->write_motor_pwm(-cmd_vel[0], -cmd_vel[1], -cmd_vel[2], -cmd_vel[3]);
+                // RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 200, "PWM(%d, %d)", -cmd_vel[0], -cmd_vel[1]);
+            } else
+            {
+                _driver->write_motor_pwm(cmd_vel[0], cmd_vel[1], cmd_vel[2], cmd_vel[3]);
+            }
+        });*/
 
         return hardware_interface::CallbackReturn::SUCCESS;
     }
@@ -134,6 +145,7 @@ namespace hemd
         {
             _driver->write_motor_speed();
             usleep(10000);
+            // _pid_controller->start();
         }
         catch (const hemd::exception::I2CWriteError& e)
         {
@@ -151,6 +163,7 @@ namespace hemd
         {
             _driver->write_motor_speed();
             usleep(10000);
+            // _pid_controller->stop();
         }
         catch (const hemd::exception::I2CWriteError& e)
         {
@@ -164,6 +177,8 @@ namespace hemd
     hardware_interface::CallbackReturn HemdSystemHardware::on_cleanup(const rclcpp_lifecycle::State& /*previous_state*/)
     {
         _driver->close_device();
+        // _pid_controller->stop();
+
         return hardware_interface::CallbackReturn::SUCCESS;
     }
 
@@ -196,17 +211,26 @@ namespace hemd
     }
 
     hardware_interface::return_type HemdSystemHardware::write(const rclcpp::Time& /*time*/,
-                                                              const rclcpp::Duration& period)
+                                                              const rclcpp::Duration& /*period*/)
     {
         try
         {
-            std::array<int, 4> cmd_vel = {0, 0, 0, 0};
+            uint8_t cmd_vel[4]{0, 0, 0, 0};
             for (auto& [index, name] : _joint_channels)
             {
                 std::string cmd_name = name + "/" + hardware_interface::HW_IF_VELOCITY;
                 double vel_rad_per_sec = get_command(cmd_name);
                 double pulse_per_sec = (vel_rad_per_sec / (2.0 * M_PI)) * _pulse_per_rotation;
                 double pulse_per_10ms = pulse_per_sec * 0.01;
+
+                if (pulse_per_10ms > 0 && pulse_per_10ms < _min_speed_value)
+                {
+                    pulse_per_10ms = _min_speed_value;
+                }
+                else if (pulse_per_10ms < 0 && pulse_per_10ms > -_min_speed_value)
+                {
+                    pulse_per_10ms = -_min_speed_value;
+                }
 
                 if (_reverted)
                 {
@@ -217,7 +241,27 @@ namespace hemd
                 }
             }
 
-            _driver->write_motor_speed(cmd_vel.data());
+            _driver->write_motor_speed(cmd_vel);
+
+            /*double setpoints[4] = {0, 0, 0, 0};
+            double measured_values[4] = {0, 0, 0, 0};
+
+            for (auto& [index, name] : _joint_channels)
+            {
+                std::string joint_name = name + "/" + hardware_interface::HW_IF_VELOCITY;
+                double setpoint = get_command(joint_name);
+                double measured = get_state(joint_name);
+
+                if (index == 0)
+                {
+                    // RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 200, "Target(%.2f, %.2f)", setpoint, measured);
+                }
+
+                setpoints[index] = setpoint;
+                measured_values[index] = measured;
+            }
+
+            _pid_controller->update(setpoints, measured_values);*/
         }
         catch (const std::exception& e)
         {

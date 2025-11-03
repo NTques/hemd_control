@@ -50,9 +50,9 @@ namespace hemd
         std::array<int32_t, 4> read_encoder();
 
         void write_motor_pwm(uint8_t m1 = 0, uint8_t m2 = 0, uint8_t m3 = 0, uint8_t m4 = 0);
-        void write_motor_pwm(int data[4]);
+        void write_motor_pwm(uint8_t data[4]);
         void write_motor_speed(uint8_t m1 = 0, uint8_t m2 = 0, uint8_t m3 = 0, uint8_t m4 = 0);
-        void write_motor_speed(int data[4]);
+        void write_motor_speed(uint8_t data[4]);
 
     protected:
         std::string _i2c_dev;
