@@ -26,8 +26,6 @@ namespace hemd
         else if (delta < std::numeric_limits<int32_t>::min() / 2)
             delta += std::numeric_limits<int32_t>::max();
 
-        if (delta == 0) return;
-
         double delta_rad = (static_cast<double>(delta) / _ticks_per_rev) * 2.0 * M_PI;
         if (_reverted)
         {
